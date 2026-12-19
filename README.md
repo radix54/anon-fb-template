@@ -19,7 +19,7 @@ GitHub template for every anon-fb repository.
 | `.github/pull_request_template.md` | Crypto review checklist |
 | `.github/dependabot.yml` | Weekly updates for Go modules, actions and base images |
 | `.golangci.yml` | Linters, gosec included |
-| `Makefile` | `test`, `vet`, `lint`, `vuln`, `fuzz`, `tidy` |
+| `Makefile` | `init` (Go tools, hooks), `test`, `vet`, `lint`, `vuln`, `shellcheck` (native or Docker), `fuzz`, `tidy` |
 | `SECURITY.md` | Private vulnerability reporting |
 | `.editorconfig`, `.gitignore` | Shared conventions; secrets and `go.work` are never committed |
 | `.githooks/commit-msg` | Checks `<type>: <description>` subjects; POSIX sh, so it runs on Linux, macOS and Git for Windows |
@@ -27,7 +27,8 @@ GitHub template for every anon-fb repository.
 
 ## Commit messages
 
-Run `make hooks` (or `git config core.hooksPath .githooks`) once after cloning.
+Run `make init` once after cloning: it installs golangci-lint and govulncheck and
+enables the hook (`git config core.hooksPath .githooks`, also in submodules).
 Subjects must read `<type>: <description>`, with `<type>` one of feat, fix, docs,
 style, refactor, perf, test, chore and a description of at most 50 characters.
 Merge, revert, `fixup!`, `squash!` and `amend!` subjects that Git writes are accepted.
