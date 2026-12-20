@@ -35,10 +35,36 @@ Merge, revert, `fixup!`, `squash!` and `amend!` subjects that Git writes are acc
 On Windows, if the hook loses its executable bit, run
 `git update-index --chmod=+x .githooks/commit-msg`.
 
-Private module access: the CI sets `GOPRIVATE=github.com/radix54/*`. If the
-library repositories are private, add a token with read access and configure
-`git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"`
-before `go` runs.
+## Private modules
+
+The library repositories are private, so Go fetches `github.com/radix54/*` with
+git instead of the public proxy and checksum database (`GOPRIVATE`).
+
+- **CI**: the `go` job sets `GOPRIVATE` and, before `go` runs, rewrites
+  `https://github.com/radix54/` to an HTTPS URL that carries the repository
+  secret `GO_MODULES_TOKEN`. The `docker` job passes the same secret to
+  `docker build` as the BuildKit secret `go_modules_token`.
+- **Dockerfile**: mount the secret for the `go mod download` step only, so the
+  token never reaches a layer:
+
+  ```dockerfile
+  ENV GOPRIVATE=github.com/radix54/*
+  COPY go.mod go.sum* ./
+  RUN --mount=type=secret,id=go_modules_token,env=GO_MODULES_TOKEN \
+      GIT_CONFIG_COUNT=1 \
+      GIT_CONFIG_KEY_0="url.https://x-access-token:${GO_MODULES_TOKEN}@github.com/radix54/.insteadOf" \
+      GIT_CONFIG_VALUE_0="https://github.com/radix54/" \
+      go mod download
+  ```
+
+- **Locally**: run once `go env -w GOPRIVATE='github.com/radix54/*'` and
+  `git config --global url."git@github.com:radix54/".insteadOf "https://github.com/radix54/"`,
+  so that git uses your SSH key.
+
+The token is a fine-grained personal access token owned by radix54, with
+read-only access to the contents of the library repositories. Add it as an
+Actions secret and as a Dependabot secret, both named `GO_MODULES_TOKEN`, in
+every repository that imports them.
 
 ## Authors
 ### Group: Deep Thought
